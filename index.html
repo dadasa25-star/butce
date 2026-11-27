@@ -9,7 +9,7 @@
 input,select{-webkit-user-select:text;user-select:text}
 body{background:#f1f5f9;margin:0;padding:14px;color:#0f172a}
 .box{max-width:540px;margin:auto}.card{background:#fff;padding:14px;border-radius:10px;margin-bottom:10px;box-shadow:0 2px 5px rgba(0,0,0,0.05)}
-.flex{display:flex;justify-content:space-between;align-items:center}
+.flex{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .hero{background:#1e293b;color:#fff;text-align:center;padding:18px;border-radius:12px;margin-bottom:10px}
 .hero h1{margin:4px 0 0;font-size:28px;color:#86efac}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;text-align:center}
@@ -17,6 +17,7 @@ body{background:#f1f5f9;margin:0;padding:14px;color:#0f172a}
 .g3 span{display:block;font-size:11px;color:#64748b;font-weight:normal}
 input,select,button{width:100%;padding:10px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
 button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer;margin:0}
+.btn-sm{width:auto;padding:7px 12px;font-size:13px;border-radius:7px}
 .btn-excel{width:auto;padding:6px 12px;background:#16a34a;font-size:12px;border-radius:6px}
 .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9}
 .del{width:auto;padding:5px 9px;background:#fee2e2;color:#dc2626;font-size:12px;margin-left:8px}
@@ -36,6 +37,13 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 
 <div id="app" class="box" style="display:none">
   <div class="card flex"><strong>Dönem Seçimi</strong><input type="month" id="ay" style="width:auto;margin:0" onchange="ciz()"></div>
+  <div class="card flex">
+    <strong style="font-size:14px">Günlük Bütçe (₺)</strong>
+    <div class="flex" style="margin:0">
+      <input type="number" id="gunlukInput" value="2000" style="width:105px;margin:0;padding:7px;text-align:right;font-weight:bold">
+      <button type="button" onclick="gunlukKaydet()" class="btn-sm" id="btnGunluk">Güncelle</button>
+    </div>
+  </div>
   <div class="hero"><small id="bilgi">Kalan Net Bütçe</small><h1 id="net">0 ₺</h1></div>
   <div class="g3">
     <div style="color:#2563eb"><span>Taban Bütçe</span><b id="taban">0 ₺</b></div>
@@ -65,7 +73,7 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 <script>
 document.addEventListener("contextmenu", e => e.preventDefault());
 const DB = "https://" + "gelir-gider-877eb-default-rtdb" + ".firebaseio.com";
-let kayitlar = {};
+let kayitlar = {}, ayarlar = {};
 const ayEl = document.getElementById("ay"), d = new Date();
 ayEl.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
 
@@ -93,10 +101,29 @@ function turDegis() {
 }
 function katDegis() { document.getElementById("ozel").style.display = document.getElementById("kat").value === "Diğer" ? "block" : "none"; }
 
+function gunlukTutarBul(seciliAy) {
+  const aylar = Object.keys(ayarlar || {}).sort();
+  let tutar = 2000;
+  for (const a of aylar) if (a <= seciliAy) tutar = Number(ayarlar[a]) || 2000;
+  return tutar;
+}
+
+async function gunlukKaydet() {
+  const yeni = parseFloat(document.getElementById("gunlukInput").value);
+  if (!yeni || yeni <= 0) return;
+  const b = document.getElementById("btnGunluk"); b.disabled = true; b.innerText = "...";
+  await fetch(`${DB}/ayarlar/${ayEl.value}.json`, { method: "PUT", body: JSON.stringify(yeni) });
+  ayarlar[ayEl.value] = yeni;
+  b.disabled = false; b.innerText = "Güncelle";
+  ciz();
+}
+
 function ciz() {
-  const sec = ayEl.value, p = sec.split("-"), y = +p.at(0), m = +p.at(1), top = new Date(y, m, 0).getDate();
+  const sec = ayEl.value, gunluk = gunlukTutarBul(sec);
+  document.getElementById("gunlukInput").value = gunluk;
+  const p = sec.split("-"), y = +p.at(0), m = +p.at(1), top = new Date(y, m, 0).getDate();
   let gun = 0; for (let i = 1; i <= top; i++) if (new Date(y, m - 1, i).getDay() !== 0) gun++;
-  const taban = gun * 2000, lst = document.getElementById("lst"); lst.innerHTML = "";
+  const taban = gun * gunluk, lst = document.getElementById("lst"); lst.innerHTML = "";
   let gl = 0, gd = 0, say = 0, kt = {};
   for (const c of Object.entries(kayitlar || {}).reverse()) {
     const id = c.at(0), r = c.at(1); if (r.ay !== sec) continue; say++;
@@ -110,7 +137,7 @@ function ciz() {
   document.getElementById("katOzet").innerHTML = ks.length ? ks.map(k => `<span class="chip"><b>${k}:</b> ${kt[k].toLocaleString("tr-TR")} ₺</span>`).join("") : '<small style="color:#64748b">Bu ayda harcama kaydı yok.</small>';
   if (!say) lst.innerHTML = '<small style="color:#64748b">Bu aya ait kayıt yok.</small>';
   const kalan = (taban + gl) - gd;
-  document.getElementById("bilgi").innerText = `Kalan Net Bütçe (${gun} İş Günü)`;
+  document.getElementById("bilgi").innerText = `Kalan Net Bütçe (${gun} İş Günü × ${gunluk.toLocaleString("tr-TR")} ₺)`;
   document.getElementById("taban").innerText = taban.toLocaleString("tr-TR") + " ₺";
   document.getElementById("gelir").innerText = "+" + gl.toLocaleString("tr-TR") + " ₺";
   document.getElementById("gider").innerText = "-" + gd.toLocaleString("tr-TR") + " ₺";
@@ -125,14 +152,7 @@ function excel() {
 
 async function yukle() {
   try {
-    const r = await fetch(DB + "/kayitlar.json");
-    kayitlar = (await r.json()) || {};
-    ciz();
-  } catch (e) {
-    document.getElementById("lst").innerHTML = '<small style="color:#dc2626">Bağlantı hatası: ' + e.message + '</small>';
-  }
-}
-
+    const [r1, r2] = await Promise.all([fetch(DB + "/kayitlar.json"), fetch(DB + "/ayarlar.json")]);
 async function sil(id, ad) {
   if (confirm(`"${ad}" kaydını silmek istediğinize emin misiniz?`)) {
     await fetch(`${DB}/kayitlar/${id}.json`, { method: "DELETE" });
