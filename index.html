@@ -53,72 +53,108 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
   <div id="lst" class="card">Yükleniyor...</div>
 </div>
 
-<script>
-const SIFRE="3757";
-const DB="https://firebaseio.com";
-let kayitlar={};
+<script type="module">
+import { initializeApp } from "https://gstatic.com";
+import { getDatabase, ref, push, remove, onValue } from "https://gstatic.com";
 
-if(sessionStorage.getItem("yetki")==="ok"){ac();}
-document.getElementById("girisFrm").onsubmit=(e)=>{
+const SIFRE = "3757";
+const app = initializeApp({ databaseURL: "https://firebaseio.com" });
+const db = getDatabase(app);
+const kayitlarRef = ref(db, "kayitlar");
+let kayitlar = {};
+
+if (sessionStorage.getItem("yetki") === "ok") { ac(); }
+document.getElementById("girisFrm").onsubmit = (e) => {
   e.preventDefault();
-  if(document.getElementById("girilenSifre").value===SIFRE){sessionStorage.setItem("yetki","ok");ac();}
-  else{document.getElementById("sifreHata").innerText="Hatalı şifre!";}
+  if (document.getElementById("girilenSifre").value === SIFRE) {
+    sessionStorage.setItem("yetki", "ok");
+    ac();
+  } else {
+    document.getElementById("sifreHata").innerText = "Hatalı şifre!";
+  }
 };
-function ac(){document.getElementById("kilit").style.display="none";document.getElementById("uygulama").style.display="block";yukle();}
 
-const ayEl=document.getElementById("ay"),turEl=document.getElementById("tur"),katEl=document.getElementById("kat"),ozelEl=document.getElementById("ozel");
-const d=new Date();ayEl.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+function ac() {
+  document.getElementById("kilit").style.display = "none";
+  document.getElementById("uygulama").style.display = "block";
+  onValue(kayitlarRef, (snap) => {
+    kayitlar = snap.val() || {};
+    ciz();
+  }, (err) => {
+    document.getElementById("lst").innerHTML = `<small style="color:#dc2626">Bağlantı Hatası: ${err.message}</small>`;
+  });
+}
 
-turEl.onchange=()=>{katEl.innerHTML=turEl.value==="Gelir"?'<option value="Maaş">Maaş</option><option value="Ek İş">Ek İş</option><option value="Satış Geliri">Satış Geliri</option><option value="Diğer">Diğer (Elle Yaz)</option>':'<option value="Market">Market</option><option value="Yemek / Kafe">Yemek / Kafe</option><option value="Yakıt / Ulaşım">Yakıt / Ulaşım</option><option value="Fatura">Fatura</option><option value="Kira / Aidat">Kira / Aidat</option><option value="Sağlık">Sağlık / Eczane</option><option value="Alışveriş">Alışveriş</option><option value="Diğer">Diğer (Elle Yaz)</option>';ozelEl.style.display="none";};
-katEl.onchange=()=>{ozelEl.style.display=katEl.value==="Diğer"?"block":"none";};
+const ayEl = document.getElementById("ay"), turEl = document.getElementById("tur"), katEl = document.getElementById("kat"), ozelEl = document.getElementById("ozel");
+const d = new Date();
+ayEl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-function tabanHesapla(ym){const p=ym.split("-"),y=Number(p.at(0)),m=Number(p.at(1)),top=new Date(y,m,0).getDate();let g=0;for(let i=1;i<=top;i++)if(new Date(y,m-1,i).getDay()!==0)g++;return{tutar:g*2000,gun:g};}
+turEl.onchange = () => {
+  katEl.innerHTML = turEl.value === "Gelir"
+    ? '<option value="Maaş">Maaş</option><option value="Ek İş">Ek İş</option><option value="Satış Geliri">Satış Geliri</option><option value="Diğer">Diğer (Elle Yaz)</option>'
+    : '<option value="Market">Market</option><option value="Yemek / Kafe">Yemek / Kafe</option><option value="Yakıt / Ulaşım">Yakıt / Ulaşım</option><option value="Fatura">Fatura</option><option value="Kira / Aidat">Kira / Aidat</option><option value="Sağlık">Sağlık / Eczane</option><option value="Alışveriş">Alışveriş</option><option value="Diğer">Diğer (Elle Yaz)</option>';
+  ozelEl.style.display = "none";
+};
+katEl.onchange = () => { ozelEl.style.display = katEl.value === "Diğer" ? "block" : "none"; };
 
-function ciz(){
-  const sec=ayEl.value,tb=tabanHesapla(sec),lst=document.getElementById("lst");lst.innerHTML="";let gl=0,gd=0,say=0;
-  const liste=Object.entries(kayitlar||{}).reverse();
-  for(const [id,r] of liste){
-    if(r.ay!==sec)continue;
-    say++;const mik=parseFloat(r.tutar)||0;
-    if(r.tur==="Gelir")gl+=mik;else gd+=mik;
-    const f=mik.toLocaleString("tr-TR")+" ₺",div=document.createElement("div");div.className="row";
-    div.innerHTML=`<div><b>${r.kategori}</b> <small>(${r.aciklama||'-'})</small><br><small style="color:#64748b">${r.tarih}</small></div><div style="display:flex;align-items:center"><b style="color:${r.tur==='Gelir'?'#16a34a':'#dc2626'}">${r.tur==='Gelir'?'+':'-'}${f}</b><button type="button" class="del">Sil</button></div>`;
-    div.querySelector(".del").onclick=()=>sil(id,`${r.kategori} (${f})`);
+function tabanHesapla(ym) {
+  const p = ym.split("-"), y = Number(p.at(0)), m = Number(p.at(1)), top = new Date(y, m, 0).getDate();
+  let g = 0;
+  for (let i = 1; i <= top; i++) if (new Date(y, m - 1, i).getDay() !== 0) g++;
+  return { tutar: g * 2000, gun: g };
+}
+
+function ciz() {
+  const sec = ayEl.value, tb = tabanHesapla(sec), lst = document.getElementById("lst");
+  lst.innerHTML = "";
+  let gl = 0, gd = 0, say = 0;
+  const liste = Object.entries(kayitlar || {}).reverse();
+  for (const [id, r] of liste) {
+    if (r.ay !== sec) continue;
+    say++;
+    const mik = parseFloat(r.tutar) || 0;
+    if (r.tur === "Gelir") gl += mik; else gd += mik;
+    const f = mik.toLocaleString("tr-TR") + " ₺";
+    const div = document.createElement("div");
+    div.className = "row";
+    div.innerHTML = `<div><b>${r.kategori}</b> <small>(${r.aciklama || '-'})</small><br><small style="color:#64748b">${r.tarih}</small></div>
+      <div style="display:flex;align-items:center"><b style="color:${r.tur === 'Gelir' ? '#16a34a' : '#dc2626'}">${r.tur === 'Gelir' ? '+' : '-'}${f}</b>
+      <button type="button" class="del">Sil</button></div>`;
+    div.querySelector(".del").onclick = () => {
+      if (confirm(`"${r.kategori} (${f})" kaydını silmek istediğinize emin misiniz?`)) {
+        remove(ref(db, `kayitlar/${id}`));
+      }
+    };
     lst.appendChild(div);
   }
-  if(!say)lst.innerHTML='<small style="color:#64748b">Bu aya ait kayıt yok.</small>';
-  const kalan=(tb.tutar+gl)-gd;
-  document.getElementById("bilgi").innerText=`Kalan Net Bütçe (${tb.gun} İş Günü)`;
-  document.getElementById("taban").innerText=tb.tutar.toLocaleString("tr-TR")+" ₺";
-  document.getElementById("gelir").innerText="+"+gl.toLocaleString("tr-TR")+" ₺";
-  document.getElementById("gider").innerText="-"+gd.toLocaleString("tr-TR")+" ₺";
-  const nEl=document.getElementById("net");nEl.innerText=kalan.toLocaleString("tr-TR")+" ₺";nEl.style.color=kalan>=0?"#86efac":"#fca5a5";
+  if (!say) lst.innerHTML = '<small style="color:#64748b">Bu aya ait kayıt yok.</small>';
+  const kalan = (tb.tutar + gl) - gd;
+  document.getElementById("bilgi").innerText = `Kalan Net Bütçe (${tb.gun} İş Günü)`;
+  document.getElementById("taban").innerText = tb.tutar.toLocaleString("tr-TR") + " ₺";
+  document.getElementById("gelir").innerText = "+" + gl.toLocaleString("tr-TR") + " ₺";
+  document.getElementById("gider").innerText = "-" + gd.toLocaleString("tr-TR") + " ₺";
+  const nEl = document.getElementById("net");
+  nEl.innerText = kalan.toLocaleString("tr-TR") + " ₺";
+  nEl.style.color = kalan >= 0 ? "#86efac" : "#fca5a5";
 }
 
-async function yukle(){
-  try{
-    const res=await fetch(`${DB}/kayitlar.json`);
-    kayitlar=(await res.json())||{};
-    ciz();
-  }catch(e){ciz();document.getElementById("lst").innerHTML=`<small style="color:#dc2626">Hata: ${e.message}</small>`;}
-}
-
-async function sil(id,ad){
-  if(!confirm(`"${ad}" kaydını silmek istediğinize emin misiniz?`))return;
-  await fetch(`${DB}/kayitlar/${id}.json`,{method:"DELETE"});
-  yukle();
-}
-
-ayEl.onchange=ciz;
-document.getElementById("frm").onsubmit=async(e)=>{
-  e.preventDefault();const btn=document.getElementById("btn");btn.disabled=true;btn.innerText="Kaydediliyor...";
-  const kat=katEl.value==="Diğer"?ozelEl.value:katEl.value;
-  await fetch(`${DB}/kayitlar.json`,{
-    method:"POST",
-    body:JSON.stringify({ay:ayEl.value,tarih:new Date().toLocaleDateString("tr-TR"),tur:turEl.value,kategori:kat,aciklama:document.getElementById("acik").value,tutar:document.getElementById("tut").value})
+ayEl.onchange = ciz;
+document.getElementById("frm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("btn");
+  btn.disabled = true; btn.innerText = "Kaydediliyor...";
+  const kat = katEl.value === "Diğer" ? ozelEl.value : katEl.value;
+  await push(kayitlarRef, {
+    ay: ayEl.value,
+    tarih: new Date().toLocaleDateString("tr-TR"),
+    tur: turEl.value,
+    kategori: kat,
+    aciklama: document.getElementById("acik").value,
+    tutar: document.getElementById("tut").value
   });
-  e.target.reset();ozelEl.style.display="none";btn.disabled=false;btn.innerText="Kaydet";
-  yukle();
+  e.target.reset();
+  ozelEl.style.display = "none";
+  btn.disabled = false; btn.innerText = "Kaydet";
 };
 </script>
 </body>
