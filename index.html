@@ -14,8 +14,11 @@
 .g3 span{display:block;font-size:11px;color:#64748b;font-weight:normal}
 input,select,button{width:100%;padding:10px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
 button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer;margin:0}
+.btn-excel{width:auto;padding:6px 12px;background:#16a34a;font-size:12px;border-radius:6px}
 .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9}
+.row:last-child{border-bottom:none}
 .del{width:auto;padding:5px 9px;background:#fee2e2;color:#dc2626;font-size:12px;margin-left:8px}
+.ozet-chip{display:inline-block;background:#f1f5f9;padding:5px 10px;border-radius:6px;font-size:12px;margin:3px 4px 3px 0;color:#334155}
 #kilit{max-width:340px;margin:80px auto;text-align:center}
 </style>
 </head>
@@ -50,6 +53,15 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
     <input type="number" id="tut" placeholder="Tutar (₺)" step="0.01" required>
     <button type="submit" id="btn">Kaydet</button>
   </form>
+
+  <div class="card">
+    <div class="flex" style="margin-bottom:6px">
+      <strong style="font-size:14px">Kategori Bazlı Harcama Özeti</strong>
+      <button type="button" id="btnExcel" class="btn-excel">Excel (.csv) İndir</button>
+    </div>
+    <div id="katOzet"><small style="color:#64748b">Henüz harcama yok.</small></div>
+  </div>
+
   <div id="lst" class="card">Yükleniyor...</div>
 </div>
 
@@ -63,8 +75,7 @@ if (sessionStorage.getItem("yetki") === "ok") { ac(); }
 
 document.getElementById("girisFrm").onsubmit = function(e) {
   e.preventDefault();
-  const girilen = document.getElementById("girilenSifre").value.trim();
-  if (girilen === SIFRE) {
+  if (document.getElementById("girilenSifre").value.trim() === SIFRE) {
     sessionStorage.setItem("yetki", "ok");
     ac();
   } else {
@@ -98,15 +109,21 @@ function tabanHesapla(ym) {
 }
 
 function ciz() {
-  const sec = ayEl.value, tb = tabanHesapla(sec), lst = document.getElementById("lst");
+  const sec = ayEl.value, tb = tabanHesapla(sec), lst = document.getElementById("lst"), ozetEl = document.getElementById("katOzet");
   lst.innerHTML = "";
-  let gl = 0, gd = 0, say = 0;
+  let gl = 0, gd = 0, say = 0, katToplam = {};
   const liste = Object.entries(kayitlar || {}).reverse();
+
   for (const [id, r] of liste) {
     if (r.ay !== sec) continue;
     say++;
     const mik = parseFloat(r.tutar) || 0;
-    if (r.tur === "Gelir") gl += mik; else gd += mik;
+    if (r.tur === "Gelir") {
+      gl += mik;
+    } else {
+      gd += mik;
+      katToplam[r.kategori] = (katToplam[r.kategori] || 0) + mik;
+    }
     const f = mik.toLocaleString("tr-TR") + " ₺";
     const div = document.createElement("div");
     div.className = "row";
@@ -116,6 +133,12 @@ function ciz() {
     div.querySelector(".del").onclick = function() { sil(id, r.kategori + " (" + f + ")"); };
     lst.appendChild(div);
   }
+
+  const katKeys = Object.keys(katToplam);
+  ozetEl.innerHTML = katKeys.length
+    ? katKeys.map(k => '<span class="ozet-chip"><b>' + k + ':</b> ' + katToplam[k].toLocaleString("tr-TR") + ' ₺</span>').join("")
+    : '<small style="color:#64748b">Bu ayda harcama kaydı yok.</small>';
+
   if (!say) lst.innerHTML = '<small style="color:#64748b">Bu aya ait kayıt yok.</small>';
   const kalan = (tb.tutar + gl) - gd;
   document.getElementById("bilgi").innerText = "Kalan Net Bütçe (" + tb.gun + " İş Günü)";
@@ -126,6 +149,21 @@ function ciz() {
   nEl.innerText = kalan.toLocaleString("tr-TR") + " ₺";
   nEl.style.color = kalan >= 0 ? "#86efac" : "#fca5a5";
 }
+
+document.getElementById("btnExcel").onclick = function() {
+  const sec = ayEl.value;
+  let csv = "\uFEFFTarih;Tür;Kategori;Açıklama;Tutar\n";
+  for (const r of Object.values(kayitlar || {})) {
+    if (r.ay === sec) {
+      csv += [r.tarih, r.tur, r.kategori, (r.aciklama || "-").replace(/;/g, ","), String(r.tutar).replace(".", ",")].join(";") + "\n";
+    }
+  }
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "butce-" + sec + ".csv";
+  a.click();
+};
 
 async function yukle() {
   try {
