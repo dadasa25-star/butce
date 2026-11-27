@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bütçe Takip</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif}body{background:#f1f5f9;margin:0;padding:14px;color:#0f172a}
+.box{max-width:540px;margin:auto}.card{background:#fff;padding:14px;border-radius:10px;margin-bottom:10px;box-shadow:0 2px 5px rgba(0,0,0,0.05)}
+.flex{display:flex;justify-content:space-between;align-items:center}
+.hero{background:#1e293b;color:#fff;text-align:center;padding:18px;border-radius:12px;margin-bottom:10px}
+.hero h1{margin:4px 0 0;font-size:28px;color:#86efac}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;text-align:center}
+.g3 div{background:#fff;padding:10px 4px;border-radius:10px;font-size:13px;font-weight:bold}
+.g3 span{display:block;font-size:11px;color:#64748b;font-weight:normal}
+input,select,button{width:100%;padding:10px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9}
+.del{width:auto;padding:5px 9px;background:#fee2e2;color:#dc2626;font-size:12px;margin-left:8px}
+#kilit{max-width:340px;margin:80px auto;text-align:center}
+</style>
+</head>
+<body>
+
+<div id="kilit" class="card">
+  <h3 style="margin-top:0">Bütçe Takip Girişi</h3>
+  <form id="girisFrm">
+    <input type="password" id="girilenSifre" placeholder="Şifrenizi girin..." required style="text-align:center;font-size:18px">
+    <button type="submit">Giriş Yap</button>
+  </form>
+  <small id="sifreHata" style="color:#dc2626;display:block;margin-top:8px"></small>
+</div>
+
+<div id="uygulama" class="box" style="display:none">
+  <div class="card flex"><strong>Dönem Seçimi</strong><input type="month" id="ay" style="width:auto;margin:0"></div>
+  <div class="hero"><small id="bilgi">Kalan Net Bütçe</small><h1 id="net">0 ₺</h1></div>
+  <div class="g3">
+    <div style="color:#2563eb"><span>Taban Bütçe</span><b id="taban">0 ₺</b></div>
+    <div style="color:#16a34a"><span>Ek Gelir</span><b id="gelir">0 ₺</b></div>
+    <div style="color:#dc2626"><span>Harcama</span><b id="gider">0 ₺</b></div>
+  </div>
+  <form id="frm" class="card">
+    <select id="tur"><option value="Gider">Gider (- Bütçeden Düş)</option><option value="Gelir">Gelir (+ Bütçeye Ekle)</option></select>
+    <select id="kat">
+      <option value="Market">Market</option><option value="Yemek / Kafe">Yemek / Kafe</option><option value="Yakıt / Ulaşım">Yakıt / Ulaşım</option>
+      <option value="Fatura">Fatura</option><option value="Kira / Aidat">Kira / Aidat</option><option value="Sağlık">Sağlık / Eczane</option>
+      <option value="Alışveriş">Alışveriş</option><option value="Diğer">Diğer (Elle Yaz)</option>
+    </select>
+    <input type="text" id="ozel" placeholder="Kategori adı yazın..." style="display:none">
+    <input type="text" id="acik" placeholder="Açıklama (İsteğe bağlı)">
+    <input type="number" id="tut" placeholder="Tutar (₺)" step="0.01" required>
+    <button type="submit" id="btn">Kaydet</button>
+  </form>
+  <div id="lst" class="card">Yükleniyor...</div>
+</div>
+
+<script>
+const SIFRE="3757";
+const DB="https://firebaseio.com";
+let kayitlar={};
+
+if(sessionStorage.getItem("yetki")==="ok"){ac();}
+document.getElementById("girisFrm").onsubmit=(e)=>{
+  e.preventDefault();
+  if(document.getElementById("girilenSifre").value===SIFRE){sessionStorage.setItem("yetki","ok");ac();}
+  else{document.getElementById("sifreHata").innerText="Hatalı şifre!";}
+};
+function ac(){document.getElementById("kilit").style.display="none";document.getElementById("uygulama").style.display="block";yukle();}
+
+const ayEl=document.getElementById("ay"),turEl=document.getElementById("tur"),katEl=document.getElementById("kat"),ozelEl=document.getElementById("ozel");
+const d=new Date();ayEl.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+
+turEl.onchange=()=>{katEl.innerHTML=turEl.value==="Gelir"?'<option value="Maaş">Maaş</option><option value="Ek İş">Ek İş</option><option value="Satış Geliri">Satış Geliri</option><option value="Diğer">Diğer (Elle Yaz)</option>':'<option value="Market">Market</option><option value="Yemek / Kafe">Yemek / Kafe</option><option value="Yakıt / Ulaşım">Yakıt / Ulaşım</option><option value="Fatura">Fatura</option><option value="Kira / Aidat">Kira / Aidat</option><option value="Sağlık">Sağlık / Eczane</option><option value="Alışveriş">Alışveriş</option><option value="Diğer">Diğer (Elle Yaz)</option>';ozelEl.style.display="none";};
+katEl.onchange=()=>{ozelEl.style.display=katEl.value==="Diğer"?"block":"none";};
+
+function tabanHesapla(ym){const p=ym.split("-"),y=Number(p.at(0)),m=Number(p.at(1)),top=new Date(y,m,0).getDate();let g=0;for(let i=1;i<=top;i++)if(new Date(y,m-1,i).getDay()!==0)g++;return{tutar:g*2000,gun:g};}
+
+function ciz(){
+  const sec=ayEl.value,tb=tabanHesapla(sec),lst=document.getElementById("lst");lst.innerHTML="";let gl=0,gd=0,say=0;
+  const liste=Object.entries(kayitlar||{}).reverse();
+  for(const [id,r] of liste){
+    if(r.ay!==sec)continue;
+    say++;const mik=parseFloat(r.tutar)||0;
+    if(r.tur==="Gelir")gl+=mik;else gd+=mik;
+    const f=mik.toLocaleString("tr-TR")+" ₺",div=document.createElement("div");div.className="row";
+    div.innerHTML=`<div><b>${r.kategori}</b> <small>(${r.aciklama||'-'})</small><br><small style="color:#64748b">${r.tarih}</small></div><div style="display:flex;align-items:center"><b style="color:${r.tur==='Gelir'?'#16a34a':'#dc2626'}">${r.tur==='Gelir'?'+':'-'}${f}</b><button type="button" class="del">Sil</button></div>`;
+    div.querySelector(".del").onclick=()=>sil(id,`${r.kategori} (${f})`);
+    lst.appendChild(div);
+  }
+  if(!say)lst.innerHTML='<small style="color:#64748b">Bu aya ait kayıt yok.</small>';
+  const kalan=(tb.tutar+gl)-gd;
+  document.getElementById("bilgi").innerText=`Kalan Net Bütçe (${tb.gun} İş Günü)`;
+  document.getElementById("taban").innerText=tb.tutar.toLocaleString("tr-TR")+" ₺";
+  document.getElementById("gelir").innerText="+"+gl.toLocaleString("tr-TR")+" ₺";
+  document.getElementById("gider").innerText="-"+gd.toLocaleString("tr-TR")+" ₺";
+  const nEl=document.getElementById("net");nEl.innerText=kalan.toLocaleString("tr-TR")+" ₺";nEl.style.color=kalan>=0?"#86efac":"#fca5a5";
+}
+
+async function yukle(){
+  try{
+    const res=await fetch(`${DB}/kayitlar.json`);
+    kayitlar=(await res.json())||{};
+    ciz();
+  }catch(e){ciz();document.getElementById("lst").innerHTML=`<small style="color:#dc2626">Hata: ${e.message}</small>`;}
+}
+
+async function sil(id,ad){
+  if(!confirm(`"${ad}" kaydını silmek istediğinize emin misiniz?`))return;
+  await fetch(`${DB}/kayitlar/${id}.json`,{method:"DELETE"});
+  yukle();
+}
+
+ayEl.onchange=ciz;
+document.getElementById("frm").onsubmit=async(e)=>{
+  e.preventDefault();const btn=document.getElementById("btn");btn.disabled=true;btn.innerText="Kaydediliyor...";
+  const kat=katEl.value==="Diğer"?ozelEl.value:katEl.value;
+  await fetch(`${DB}/kayitlar.json`,{
+    method:"POST",
+    body:JSON.stringify({ay:ayEl.value,tarih:new Date().toLocaleDateString("tr-TR"),tur:turEl.value,kategori:kat,aciklama:document.getElementById("acik").value,tutar:document.getElementById("tut").value})
+  });
+  e.target.reset();ozelEl.style.display="none";btn.disabled=false;btn.innerText="Kaydet";
+  yukle();
+};
+</script>
+</body>
+</html>
