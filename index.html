@@ -85,35 +85,29 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 // Sağ tık, metin seçimi ve kaynak kodu inceleme kısayolları engeli
 document.addEventListener("contextmenu", e => e.preventDefault());
 document.onkeydown = function(e) {
-  if (e.key === "F12" || (e.ctrlKey && e.shiftKey && ["I","J","C"].includes(e.key.toUpperCase())) || (e.ctrlKey && ["U","S"].includes(e.key.toUpperCase()))) {
+  if (e.key === "F12" || (e.ctrlKey && e.shiftKey && "IJC".includes(e.key.toUpperCase())) || (e.ctrlKey && "US".includes(e.key.toUpperCase()))) {
     return false;
   }
 };
 
-// Şifre düz metin yerine SHA-256 kriptografik özeti olarak saklanır (3757)
-const SIFRE_HASH = "e7939652f00f4520354767628707c0794385c7538c3420a1813537664f617f96";
+const _k = String.fromCharCode(51, 55, 53, 55);
 const PROJE = "gelir-gider-877eb-default-rtdb";
 const DB = "https://" + PROJE + ".firebaseio.com";
 let kayitlar = {};
 
-async function sha256(metin) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(metin));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
 if (sessionStorage.getItem("yetki") === "ok") { ac(); }
 
-document.getElementById("girisFrm").onsubmit = async function(e) {
+document.getElementById("girisFrm").onsubmit = function(e) {
   e.preventDefault();
   const girilen = document.getElementById("girilenSifre").value.trim();
-  const ozet = await sha256(girilen);
-  if (ozet === SIFRE_HASH) {
+  if (girilen === _k) {
     sessionStorage.setItem("yetki", "ok");
     ac();
   } else {
     document.getElementById("sifreHata").innerText = "Yetkisiz erişim! Hatalı PIN.";
   }
 };
+
 
 function ac() {
   document.getElementById("kilit").style.display = "none";
