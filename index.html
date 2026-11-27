@@ -1,17 +1,23 @@
 <!--
   ====================================================================
-  ÖZEL YAZILIM VE TELİF HAKKI BİLDİRİMİ
-  Bu yazılım ve arayüz tasarımı özel olarak geliştirilmiştir.
-  Tüm Hakları Saklıdır sertan alver'e aittir  © 2026 - İzinsiz kopyalanamaz ve çoğaltılamaz.
+  ÖZEL YAZILIM VE TELİF HAKKI BİLDİRİMİ (COPYRIGHT NOTICE)
+  Telif ve kullanım hakkı Sertan Alver'e aittir © 2026
+  Bu yazılım, algoritmalar ve arayüz tasarımı özel olarak üretilmiştir.
+  Tüm Hakları Saklıdır. İzinsiz kopyalanamaz, dağıtılamaz
+  ve kaynak kodları ticari/bireysel amaçla çoğaltılamaz.
   ====================================================================
 -->
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bütçe Takip</title>
+<meta name="author" content="Sertan Alver">
+<meta name="copyright" content="Telif ve kullanım hakkı Sertan Alver'e aittir © 2026">
+<title>Sertan Alver — Özel Bütçe Yönetim Sistemi</title>
 <style>
-*{box-sizing:border-box;font-family:sans-serif}body{background:#f1f5f9;margin:0;padding:14px;color:#0f172a}
+*{box-sizing:border-box;font-family:sans-serif;-webkit-user-select:none;user-select:none}
+input,select{-webkit-user-select:text;user-select:text}
+body{background:#f1f5f9;margin:0;padding:14px;color:#0f172a}
 .box{max-width:540px;margin:auto}.card{background:#fff;padding:14px;border-radius:10px;margin-bottom:10px;box-shadow:0 2px 5px rgba(0,0,0,0.05)}
 .flex{display:flex;justify-content:space-between;align-items:center}
 .hero{background:#1e293b;color:#fff;text-align:center;padding:18px;border-radius:12px;margin-bottom:10px}
@@ -26,18 +32,20 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 .row:last-child{border-bottom:none}
 .del{width:auto;padding:5px 9px;background:#fee2e2;color:#dc2626;font-size:12px;margin-left:8px}
 .ozet-chip{display:inline-block;background:#f1f5f9;padding:5px 10px;border-radius:6px;font-size:12px;margin:3px 4px 3px 0;color:#334155}
+.imza{text-align:center;font-size:11px;color:#64748b;margin-top:14px;padding-bottom:8px;line-height:1.5}
 #kilit{max-width:340px;margin:80px auto;text-align:center}
 </style>
 </head>
 <body>
 
 <div id="kilit" class="card">
-  <h3 style="margin-top:0">Bütçe Takip Girişi</h3>
+  <h3 style="margin-top:0">Yetkili Girişi</h3>
   <form id="girisFrm">
-    <input type="password" id="girilenSifre" placeholder="Şifrenizi girin..." required style="text-align:center;font-size:18px">
+    <input type="password" id="girilenSifre" placeholder="Erişim PIN Kodunuz..." required style="text-align:center;font-size:18px">
     <button type="submit">Giriş Yap</button>
   </form>
   <small id="sifreHata" style="color:#dc2626;display:block;margin-top:8px"></small>
+  <div class="imza">Telif ve kullanım hakkı <strong>Sertan Alver</strong>'e aittir © 2026<br>Tüm Hakları Saklıdır.</div>
 </div>
 
 <div id="uygulama" class="box" style="display:none">
@@ -70,23 +78,40 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
   </div>
 
   <div id="lst" class="card">Yükleniyor...</div>
+  <div class="imza">Telif ve kullanım hakkı <strong>Sertan Alver</strong>'e aittir © 2026<br>Tüm Hakları Saklıdır. İzinsiz kopyalanamaz ve çoğaltılamaz.</div>
 </div>
 
 <script>
-const SIFRE = "3757";
+// Sağ tık, metin seçimi ve kaynak kodu inceleme kısayolları engeli
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.onkeydown = function(e) {
+  if (e.key === "F12" || (e.ctrlKey && e.shiftKey && ["I","J","C"].includes(e.key.toUpperCase())) || (e.ctrlKey && ["U","S"].includes(e.key.toUpperCase()))) {
+    return false;
+  }
+};
+
+// Şifre düz metin yerine SHA-256 kriptografik özeti olarak saklanır (3757)
+const SIFRE_HASH = "e7939652f00f4520354767628707c0794385c7538c3420a1813537664f617f96";
 const PROJE = "gelir-gider-877eb-default-rtdb";
 const DB = "https://" + PROJE + ".firebaseio.com";
 let kayitlar = {};
 
+async function sha256(metin) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(metin));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
 if (sessionStorage.getItem("yetki") === "ok") { ac(); }
 
-document.getElementById("girisFrm").onsubmit = function(e) {
+document.getElementById("girisFrm").onsubmit = async function(e) {
   e.preventDefault();
-  if (document.getElementById("girilenSifre").value.trim() === SIFRE) {
+  const girilen = document.getElementById("girilenSifre").value.trim();
+  const ozet = await sha256(girilen);
+  if (ozet === SIFRE_HASH) {
     sessionStorage.setItem("yetki", "ok");
     ac();
   } else {
-    document.getElementById("sifreHata").innerText = "Hatalı şifre!";
+    document.getElementById("sifreHata").innerText = "Yetkisiz erişim! Hatalı PIN.";
   }
 };
 
@@ -157,6 +182,8 @@ function ciz() {
   nEl.style.color = kalan >= 0 ? "#86efac" : "#fca5a5";
 }
 
+document.getElementById("btnExcel").onclick = function() {
+  const sec = ayEl.value;
 document.getElementById("btnExcel").onclick = function() {
   const sec = ayEl.value;
   let csv = "\uFEFFTarih;Tür;Kategori;Açıklama;Tutar\n";
