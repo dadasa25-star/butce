@@ -60,7 +60,6 @@ import { getDatabase, ref, push, remove, onValue } from "https://gstatic.com";
 const SIFRE = "3757";
 const app = initializeApp({ databaseURL: "https://firebaseio.com" });
 const db = getDatabase(app);
-const kayitlarRef = ref(db, "kayitlar");
 let kayitlar = {};
 
 if (sessionStorage.getItem("yetki") === "ok") { ac(); }
