@@ -29,7 +29,7 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 <div id="kilit" class="card">
   <h3 style="margin-top:0">Yetkili Girişi</h3>
   <input type="password" id="pin" placeholder="Erişim PIN Kodunuz..." style="text-align:center;font-size:18px">
-  <button type="button" onclick="girisKontrol()">Giriş Yap</button>
+  <button type="button" onclick="giris()">Giriş Yap</button>
   <small id="hata" style="color:#dc2626;display:block;margin-top:8px"></small>
   <div class="imza">Telif ve kullanım hakkı <strong>Sertan Alver</strong>'e aittir © 2026<br>Tüm Hakları Saklıdır.</div>
 </div>
@@ -55,7 +55,7 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
     <button type="submit" id="btn">Kaydet</button>
   </form>
   <div class="card">
-    <div class="flex" style="margin-bottom:6px"><strong style="font-size:14px">Kategori Bazlı Harcama Özeti</strong><button type="button" onclick="excelIndir()" class="btn-excel">Excel (.csv) İndir</button></div>
+    <div class="flex" style="margin-bottom:6px"><strong style="font-size:14px">Kategori Bazlı Harcama Özeti</strong><button type="button" onclick="excel()" class="btn-excel">Excel (.csv) İndir</button></div>
     <div id="katOzet"><small style="color:#64748b">Henüz harcama yok.</small></div>
   </div>
   <div id="lst" class="card">Yükleniyor...</div>
@@ -64,23 +64,26 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 
 <script>
 document.addEventListener("contextmenu", e => e.preventDefault());
-const DB = "https://firebaseio.com";
+const DB = "https://" + "gelir-gider-877eb-default-rtdb" + ".firebaseio.com";
 let kayitlar = {};
 const ayEl = document.getElementById("ay"), d = new Date();
 ayEl.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
 
-function girisKontrol() {
+function ac() {
+  document.getElementById("kilit").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  ciz();
+  yukle();
+}
+function giris() {
   if (document.getElementById("pin").value.trim() === String.fromCharCode(51,55,53,55)) {
-    sessionStorage.setItem("yetki", "ok");
-    document.getElementById("kilit").style.display = "none";
-    document.getElementById("app").style.display = "block";
-    yukle();
+    sessionStorage.setItem("yetki", "ok"); ac();
   } else {
     document.getElementById("hata").innerText = "Yetkisiz erişim! Hatalı PIN.";
   }
 }
-document.getElementById("pin").onkeypress = e => { if (e.key === "Enter") girisKontrol(); };
-if (sessionStorage.getItem("yetki") === "ok") { document.getElementById("kilit").style.display = "none"; document.getElementById("app").style.display = "block"; yukle(); }
+document.getElementById("pin").onkeypress = e => { if (e.key === "Enter") giris(); };
+if (sessionStorage.getItem("yetki") === "ok") ac();
 
 function turDegis() {
   document.getElementById("kat").innerHTML = document.getElementById("tur").value === "Gelir"
@@ -114,20 +117,38 @@ function ciz() {
   const nEl = document.getElementById("net"); nEl.innerText = kalan.toLocaleString("tr-TR") + " ₺"; nEl.style.color = kalan >= 0 ? "#86efac" : "#fca5a5";
 }
 
-function excelIndir() {
+function excel() {
   const sec = ayEl.value; let csv = "\uFEFFTarih;Tür;Kategori;Açıklama;Tutar\n";
   for (const r of Object.values(kayitlar || {})) if (r.ay === sec) csv += [r.tarih, r.tur, r.kategori, (r.aciklama || "-").replace(/;/g, ","), String(r.tutar).replace(".", ",")].join(";") + "\n";
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = "butce-" + sec + ".csv"; a.click();
 }
 
-async function yukle() { const r = await fetch(DB + "/kayitlar.json"); kayitlar = (await r.json()) || {}; ciz(); }
-async function sil(id, ad) { if (confirm(`"${ad}" kaydını silmek istediğinize emin misiniz?`)) { await fetch(`${DB}/kayitlar/${id}.json`, { method: "DELETE" }); yukle(); } }
+async function yukle() {
+  try {
+    const r = await fetch(DB + "/kayitlar.json");
+    kayitlar = (await r.json()) || {};
+    ciz();
+  } catch (e) {
+    document.getElementById("lst").innerHTML = '<small style="color:#dc2626">Bağlantı hatası: ' + e.message + '</small>';
+  }
+}
+
+async function sil(id, ad) {
+  if (confirm(`"${ad}" kaydını silmek istediğinize emin misiniz?`)) {
+    await fetch(`${DB}/kayitlar/${id}.json`, { method: "DELETE" });
+    yukle();
+  }
+}
 
 document.getElementById("frm").onsubmit = async e => {
   e.preventDefault(); const b = document.getElementById("btn"); b.disabled = true; b.innerText = "Kaydediliyor...";
   const kat = document.getElementById("kat").value === "Diğer" ? document.getElementById("ozel").value : document.getElementById("kat").value;
-  await fetch(DB + "/kayitlar.json", { method: "POST", body: JSON.stringify({ ay: ayEl.value, tarih: new Date().toLocaleDateString("tr-TR"), tur: document.getElementById("tur").value, kategori: kat, aciklama: document.getElementById("acik").value, tutar: document.getElementById("tut").value }) });
-  e.target.reset(); document.getElementById("ozel").style.display = "none"; b.disabled = false; b.innerText = "Kaydet"; yukle();
+  await fetch(DB + "/kayitlar.json", {
+    method: "POST",
+    body: JSON.stringify({ ay: ayEl.value, tarih: new Date().toLocaleDateString("tr-TR"), tur: document.getElementById("tur").value, kategori: kat, aciklama: document.getElementById("acik").value, tutar: document.getElementById("tut").value })
+  });
+  e.target.reset(); document.getElementById("ozel").style.display = "none"; b.disabled = false; b.innerText = "Kaydet";
+  yukle();
 };
 </script>
 </body>
