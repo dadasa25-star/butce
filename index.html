@@ -79,7 +79,7 @@ function kDeg(){document.getElementById("ozel").style.display=document.getElemen
 function gBul(s){let t=2000;for(const a of Object.keys(ayarlar||{}).sort())if(a<=s)t=Number(ayarlar[a])||2000;return t;}
 function ayTaban(s){const p=s.split("-"),y=+p.at(0),m=+p.at(1),top=new Date(y,m,0).getDate();let g=0;for(let i=1;i<=top;i++)if(new Date(y,m-1,i).getDay()!==0)g++;return{gun:g,gunluk:gBul(s),tutar:g*gBul(s)};}
 function sonAy(s){const p=s.split("-");let y=+p.at(0),m=+p.at(1)+1;if(m>12){m=1;y++;}return y+"-"+String(m).padStart(2,"0");}
-function devirBul(h){const tum=Object.values(kayitlar||{}).map(r=>r.ay).filter(Boolean).sort();if(!tum.length||tum.at(0)>=h)return 0;let c=tum.at(0),dv=0;while(c<h){let gl=0,gd=0;for(const r of Object.values(kayitlar||{}))if(r.ay===c){const m=parseFloat(r.tutar)||0;if(r.tur==="Gelir")gl+=m;else gd+=m;}dv+=(ayTaban(c).tutar+gl)-gd;c=sonAy(c);}return dv;}
+function devirBul(h){const tum=["2026-11",...Object.values(kayitlar||{}).map(r=>r.ay),...Object.keys(ayarlar||{})].filter(Boolean).sort();if(tum.at(0)>=h)return 0;let c=tum.at(0),dv=0;while(c<h){let gl=0,gd=0;for(const r of Object.values(kayitlar||{}))if(r.ay===c){const m=parseFloat(r.tutar)||0;if(r.tur==="Gelir")gl+=m;else gd+=m;}dv+=(ayTaban(c).tutar+gl)-gd;c=sonAy(c);}return dv;}
 async function gKaydet(){const v=parseFloat(document.getElementById("gIn").value);if(!v||v<=0)return;const b=document.getElementById("bGun");b.disabled=true;await fetch(`${DB}/ayarlar/${ayEl.value}.json`,{method:"PUT",body:JSON.stringify(v)});ayarlar[ayEl.value]=v;b.disabled=false;ciz();}
 function ciz(){
   const sec=ayEl.value,tb=ayTaban(sec),dv=devirBul(sec);document.getElementById("gIn").value=tb.gunluk;
