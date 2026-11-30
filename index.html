@@ -71,8 +71,7 @@ const DB="https://"+"gelir-gider-877eb-default-rtdb"+".firebaseio.com";
 let kayitlar={},ayarlar={},ayEl=document.getElementById("ay"),d=new Date();
 ayEl.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 function ac(){document.getElementById("kilit").style.display="none";document.getElementById("app").style.display="block";ciz();yukle();}
-function giris(){if(document.getElementById("pin").value.trim()===String.fromCharCode(51,55,53,55)){sessionStorage.setItem("yetki","ok");ac();}else{document.getElementById("hata").innerText="Hatalı PIN!";}}
-document.getElementById("pin").onkeypress=e=>{if(e.key==="Enter")giris();};
+function giris(){if(document.getElementById("pin").value.trim()==="8645"){sessionStorage.setItem("yetki","ok");ac();}else{document.getElementById("hata").innerText="Hatalı PIN!";}}document.getElementById("pin").onkeypress=e=>{if(e.key==="Enter")giris();};
 if(sessionStorage.getItem("yetki")==="ok")ac();
 function tDeg(){document.getElementById("kat").innerHTML=document.getElementById("tur").value==="Gelir"?'<option>Maaş</option><option>Ek İş</option><option>Satış Geliri</option><option value="Diğer">Diğer (Elle Yaz)</option>':'<option>Market</option><option>Yemek / Kafe</option><option>Yakıt / Ulaşım</option><option>Fatura</option><option>Kira / Aidat</option><option>Sağlık</option><option>Alışveriş</option><option value="Diğer">Diğer (Elle Yaz)</option>';document.getElementById("ozel").style.display="none";}
 function kDeg(){document.getElementById("ozel").style.display=document.getElementById("kat").value==="Diğer"?"block":"none";}
