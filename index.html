@@ -11,7 +11,9 @@ body{background:#f1f5f9;margin:0;padding:12px;color:#0f172a}
 .box{max-width:540px;margin:auto}.card{background:#fff;padding:12px;border-radius:10px;margin-bottom:8px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
 .flex{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
 .hero{background:#1e293b;color:#fff;text-align:center;padding:16px;border-radius:12px;margin-bottom:8px}
-.hero h1{margin:4px 0;font-size:26px;color:#86efac}
+.formul{font-size:12px;color:#94a3b8;margin-bottom:6px;letter-spacing:.2px}
+.kalan-baslik{font-size:13px;color:#e2e8f0;font-weight:bold;text-transform:uppercase;letter-spacing:.5px}
+.hero h1{margin:4px 0 6px;font-size:28px;color:#86efac}
 .devir{display:inline-block;background:rgba(255,255,255,.12);padding:3px 10px;border-radius:12px;font-size:11px;color:#e2e8f0}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;text-align:center}
 .g3 div{background:#fff;padding:8px 4px;border-radius:10px;font-size:13px;font-weight:bold}
@@ -28,7 +30,7 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 .del{width:auto;padding:4px 8px;background:#fee2e2;color:#dc2626;font-size:12px;margin-left:6px}
 .imza{text-align:center;font-size:11px;color:#64748b;margin-top:10px}
 #kilit{max-width:330px;margin:70px auto;text-align:center}
-@media print{body{background:#fff;padding:0}.no-print,.del{display:none!important}.card,.hero,.g3 div{box-shadow:none;border:1px solid #cbd5e1}.hero,.devir{background:#fff;color:#0f172a}.hero h1{color:#0f172a}}
+@media print{body{background:#fff;padding:0}.no-print,.del{display:none!important}.card,.hero,.g3 div{box-shadow:none;border:1px solid #cbd5e1}.hero,.devir{background:#fff;color:#0f172a}.formul,.kalan-baslik,.hero h1{color:#0f172a}}
 </style>
 </head>
 <body>
@@ -41,8 +43,13 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 </div>
 <div id="app" class="box" style="display:none">
   <div class="card flex"><b>Dönem</b><input type="month" id="ay" style="width:auto;margin:0" onchange="ayDegisti()"></div>
-  <div class="card flex no-print"><b style="font-size:13px">Aylık Bütçe (₺)</b><div class="flex"><input type="number" id="gIn" value="50000" style="width:110px;margin:0;padding:6px;text-align:right;font-weight:bold"><button type="button" onclick="gKaydet()" class="bsm" id="bGun">Güncelle</button></div></div>
-  <div class="hero"><small id="bilgi">Kalan Net Bütçe</small><h1 id="net">0 ₺</h1><div id="devirBilgi" class="devir">Önceki Aydan Devir: 0 ₺</div></div>
+  <div class="card flex no-print"><b style="font-size:13px">Günlük Bütçe (₺)</b><div class="flex"><input type="number" id="gIn" value="2000" style="width:110px;margin:0;padding:6px;text-align:right;font-weight:bold"><button type="button" onclick="gKaydet()" class="bsm" id="bGun">Güncelle</button></div></div>
+  <div class="hero">
+    <div id="bilgi" class="formul">30 Gün × 2.000 ₺ = 60.000 ₺</div>
+    <div class="kalan-baslik">Kalan Bütçe</div>
+    <h1 id="net">0 ₺</h1>
+    <div id="devirBilgi" class="devir">Önceki Aydan Devir: 0 ₺</div>
+  </div>
   <div class="g3">
     <div style="color:#2563eb"><span>Aylık Taban</span><b id="taban">0 ₺</b></div>
     <div style="color:#16a34a"><span>Ek Gelir</span><b id="gelir">0 ₺</b></div>
@@ -91,14 +98,15 @@ function kDeg(){document.getElementById("ozel").style.display=document.getElemen
 function ayDegisti(){gunEl.value="";ciz();}
 function tumAyGoster(){gunEl.value="";ciz();}
 function isoTarih(r){if(r.iso)return r.iso;if(!r.tarih)return"";const p=r.tarih.split(".");return p.length===3?`${p.at(2)}-${p.at(1).padStart(2,"0")}-${p.at(0).padStart(2,"0")}`:"";}
-function ayTaban(s){let t=50000;for(const a of Object.keys(ayarlar||{}).sort())if(a<=s)t=Number(ayarlar[a])||50000;return t;}
+function gBul(s){let t=2000;for(const a of Object.keys(ayarlar||{}).sort())if(a<=s)t=Number(ayarlar[a])||2000;return t;}
+function ayTaban(s){const p=s.split("-"),y=+p.at(0),m=+p.at(1),gun=new Date(y,m,0).getDate(),gunluk=gBul(s);return{gun:gun,gunluk:gunluk,tutar:gun*gunluk};}
 function sonAy(s){const p=s.split("-");let y=+p.at(0),m=+p.at(1)+1;if(m>12){m=1;y++;}return y+"-"+String(m).padStart(2,"0");}
-function devirBul(h){const tum=["2026-11",...Object.values(kayitlar||{}).map(r=>r.ay),...Object.keys(ayarlar||{})].filter(Boolean).sort();if(tum.at(0)>=h)return 0;let c=tum.at(0),dv=0;while(c<h){let gl=0,gd=0;for(const r of Object.values(kayitlar||{}))if(r.ay===c){const m=parseFloat(r.tutar)||0;if(r.tur==="Gelir")gl+=m;else gd+=m;}dv+=(ayTaban(c)+gl)-gd;c=sonAy(c);}return dv;}
+function devirBul(h){const tum=["2026-11",...Object.values(kayitlar||{}).map(r=>r.ay),...Object.keys(ayarlar||{})].filter(Boolean).sort();if(tum.at(0)>=h)return 0;let c=tum.at(0),dv=0;while(c<h){let gl=0,gd=0;for(const r of Object.values(kayitlar||{}))if(r.ay===c){const m=parseFloat(r.tutar)||0;if(r.tur==="Gelir")gl+=m;else gd+=m;}dv+=(ayTaban(c).tutar+gl)-gd;c=sonAy(c);}return dv;}
 async function gKaydet(){const v=parseFloat(document.getElementById("gIn").value);if(!v||v<=0)return;const b=document.getElementById("bGun");b.disabled=true;await fetch(`${DB}/ayarlar/${ayEl.value}.json`,{method:"PUT",body:JSON.stringify(v)});ayarlar[ayEl.value]=v;b.disabled=false;ciz();}
 function ciz(){
   let sec=ayEl.value;
   if(gunEl.value){sec=gunEl.value.slice(0,7);ayEl.value=sec;}
-  const taban=ayTaban(sec),dv=devirBul(sec);document.getElementById("gIn").value=taban;
+  const tb=ayTaban(sec),dv=devirBul(sec);document.getElementById("gIn").value=tb.gunluk;
   const lst=document.getElementById("lst");lst.innerHTML="";let gl=0,gd=0,say=0,ktGd={},ktGl={};
   for(const [id,r] of Object.entries(kayitlar||{}).reverse()){
     if(r.ay!==sec)continue;
@@ -115,9 +123,10 @@ function ciz(){
   document.getElementById("ozGd").innerHTML=gdK.length?gdK.map(k=>`<div class="so"><span>${k}</span><b>${ktGd[k].toLocaleString("tr-TR")} ₺</b></div>`).join(""):'<small style="color:#64748b">Gider yok.</small>';
   document.getElementById("ozGl").innerHTML=glK.length?glK.map(k=>`<div class="so"><span>${k}</span><b>${ktGl[k].toLocaleString("tr-TR")} ₺</b></div>`).join(""):'<small style="color:#64748b">Ek gelir yok.</small>';
   if(!say)lst.innerHTML=`<small style="color:#64748b">${gunEl.value?'Seçili güne ait kayıt yok.':'Kayıt yok.'}</small>`;
-  const kalan=(dv+taban+gl)-gd;document.getElementById("bilgi").innerText="Kalan Net Bütçe (Aylık Sabit)";
+  const kalan=(dv+tb.tutar+gl)-gd;
+  document.getElementById("bilgi").innerText=`${tb.gun} Gün × ${tb.gunluk.toLocaleString("tr-TR")} ₺ = ${tb.tutar.toLocaleString("tr-TR")} ₺`;
   document.getElementById("devirBilgi").innerText=`Önceki Aydan Devir: ${dv>=0?'+':''}${dv.toLocaleString("tr-TR")} ₺`;
-  document.getElementById("taban").innerText=taban.toLocaleString("tr-TR")+" ₺";document.getElementById("gelir").innerText="+"+gl.toLocaleString("tr-TR")+" ₺";document.getElementById("gider").innerText="-"+gd.toLocaleString("tr-TR")+" ₺";
+  document.getElementById("taban").innerText=tb.tutar.toLocaleString("tr-TR")+" ₺";document.getElementById("gelir").innerText="+"+gl.toLocaleString("tr-TR")+" ₺";document.getElementById("gider").innerText="-"+gd.toLocaleString("tr-TR")+" ₺";
   const n=document.getElementById("net");n.innerText=kalan.toLocaleString("tr-TR")+" ₺";n.style.color=kalan>=0?"#86efac":"#fca5a5";
 }
 function excel(){const s=ayEl.value;let c="\uFEFFTarih;Tür;Kategori;Açıklama;Tutar\n";for(const r of Object.values(kayitlar||{}))if(r.ay===s&&(!gunEl.value||isoTarih(r)===gunEl.value))c+=[r.tarih,r.tur,r.kategori,(r.aciklama||"-").replace(/;/g,","),String(r.tutar).replace(".",",")].join(";")+"\n";const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv;charset=utf-8;"}));a.download="butce-"+(gunEl.value||s)+".csv";a.click();}
