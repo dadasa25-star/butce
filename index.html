@@ -83,7 +83,7 @@ ayEl.value=bugunStr.slice(0,7);
 gunEl.value=bugunStr;
 
 function ac(){document.getElementById("kilit").style.display="none";document.getElementById("app").style.display="block";ciz();yukle();}
-function giris(){if(document.getElementById("pin").value.trim()==="1982"){sessionStorage.setItem("yetki","ok");ac();}else{document.getElementById("hata").innerText="Hatalı PIN!";}}
+function giris(){if(document.getElementById("pin").value.trim()==="8645"){sessionStorage.setItem("yetki","ok");ac();}else{document.getElementById("hata").innerText="Hatalı PIN!";}}
 document.getElementById("pin").onkeypress=e=>{if(e.key==="Enter")giris();};
 if(sessionStorage.getItem("yetki")==="ok")ac();
 function tDeg(){document.getElementById("kat").innerHTML=document.getElementById("tur").value==="Gelir"?'<option>Maaş</option><option>Ek İş</option><option>Satış Geliri</option><option value="Diğer">Diğer (Elle Yaz)</option>':'<option>Market</option><option>Yemek / Kafe</option><option>Yakıt / Ulaşım</option><option>Fatura</option><option>Kira / Aidat</option><option>Sağlık</option><option>Alışveriş</option><option value="Diğer">Diğer (Elle Yaz)</option>';document.getElementById("ozel").style.display="none";}
