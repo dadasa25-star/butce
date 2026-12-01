@@ -76,14 +76,14 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 </div>
 <script>
 document.addEventListener("contextmenu",e=>e.preventDefault());
-const DB="https://"+"butce-takip-9d67d-default-rtdb"+".firebaseio.com";
+const DB="https://"+"gelir-gider-877eb-default-rtdb"+".firebaseio.com";
 let kayitlar={},ayarlar={},ayEl=document.getElementById("ay"),gunEl=document.getElementById("gunFiltre"),d=new Date();
 const bugunStr=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 ayEl.value=bugunStr.slice(0,7);
 gunEl.value=bugunStr;
 
 function ac(){document.getElementById("kilit").style.display="none";document.getElementById("app").style.display="block";ciz();yukle();}
-function giris(){if(document.getElementById("pin").value.trim()==="1983"){sessionStorage.setItem("yetki","ok");ac();}else{document.getElementById("hata").innerText="Hatalı PIN!";}}
+function giris(){if(document.getElementById("pin").value.trim()==="1982"){sessionStorage.setItem("yetki","ok");ac();}else{document.getElementById("hata").innerText="Hatalı PIN!";}}
 document.getElementById("pin").onkeypress=e=>{if(e.key==="Enter")giris();};
 if(sessionStorage.getItem("yetki")==="ok")ac();
 function tDeg(){document.getElementById("kat").innerHTML=document.getElementById("tur").value==="Gelir"?'<option>Maaş</option><option>Ek İş</option><option>Satış Geliri</option><option value="Diğer">Diğer (Elle Yaz)</option>':'<option>Market</option><option>Yemek / Kafe</option><option>Yakıt / Ulaşım</option><option>Fatura</option><option>Kira / Aidat</option><option>Sağlık</option><option>Alışveriş</option><option value="Diğer">Diğer (Elle Yaz)</option>';document.getElementById("ozel").style.display="none";}
@@ -114,6 +114,12 @@ function ciz(){
   const gdK=Object.keys(ktGd),glK=Object.keys(ktGl);
   document.getElementById("ozGd").innerHTML=gdK.length?gdK.map(k=>`<div class="so"><span>${k}</span><b>${ktGd[k].toLocaleString("tr-TR")} ₺</b></div>`).join(""):'<small style="color:#64748b">Gider yok.</small>';
   document.getElementById("ozGl").innerHTML=glK.length?glK.map(k=>`<div class="so"><span>${k}</span><b>${ktGl[k].toLocaleString("tr-TR")} ₺</b></div>`).join(""):'<small style="color:#64748b">Ek gelir yok.</small>';
+  if(!say)lst.innerHTML=`<small style="color:#64748b">${gunEl.value?'Seçili güne ait kayıt yok.':'Kayıt yok.'}</small>`;
+  const kalan=(dv+taban+gl)-gd;document.getElementById("bilgi").innerText="Kalan Net Bütçe (Aylık Sabit)";
+  document.getElementById("devirBilgi").innerText=`Önceki Aydan Devir: ${dv>=0?'+':''}${dv.toLocaleString("tr-TR")} ₺`;
+  document.getElementById("taban").innerText=taban.toLocaleString("tr-TR")+" ₺";document.getElementById("gelir").innerText="+"+gl.toLocaleString("tr-TR")+" ₺";document.getElementById("gider").innerText="-"+gd.toLocaleString("tr-TR")+" ₺";
+  const n=document.getElementById("net");n.innerText=kalan.toLocaleString("tr-TR")+" ₺";n.style.color=kalan>=0?"#86efac":"#fca5a5";
+}
 function excel(){const s=ayEl.value;let c="\uFEFFTarih;Tür;Kategori;Açıklama;Tutar\n";for(const r of Object.values(kayitlar||{}))if(r.ay===s&&(!gunEl.value||isoTarih(r)===gunEl.value))c+=[r.tarih,r.tur,r.kategori,(r.aciklama||"-").replace(/;/g,","),String(r.tutar).replace(".",",")].join(";")+"\n";const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv;charset=utf-8;"}));a.download="butce-"+(gunEl.value||s)+".csv";a.click();}
 async function yukle(){try{const r1=await fetch(DB+"/kayitlar.json");kayitlar=(await r1.json())||{};try{const r2=await fetch(DB+"/ayarlar.json");ayarlar=(await r2.json())||{};}catch(e){}ciz();}catch(e){document.getElementById("lst").innerHTML="Hata: "+e.message;}}
 async function sil(id,ad){if(confirm(`"${ad}" kaydını silmek istediğinize emin misiniz?`)){await fetch(`${DB}/kayitlar/${id}.json`,{method:"DELETE"});yukle();}}
