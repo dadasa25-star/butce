@@ -153,20 +153,19 @@ function googleGiris(){
   const h=document.getElementById("hata");
   h.innerText="Bağlanıyor...";
   try{
-    if(typeof firebase==="undefined"){h.innerText="Hata: Firebase kütüphanesi yüklenemedi (İnternet/Reklam engelleyici kontrol edin).";return;}
+    if(typeof firebase==="undefined"||!firebase.apps.length){h.innerText="Firebase henüz hazır değil, sayfayı yenileyin.";return;}
     if(window.AndroidBridge&&window.AndroidBridge.startGoogleSignIn){window.AndroidBridge.startGoogleSignIn();return;}
     const p=new firebase.auth.GoogleAuthProvider();
     firebase.auth().signInWithPopup(p).catch(e=>{
       if(e.code==="auth/popup-blocked"||e.code==="auth/cancelled-popup-request"){
-        firebase.auth().signInWithRedirect(p).catch(err=>h.innerText="Yönlendirme Hatası: "+err.message);
+        firebase.auth().signInWithRedirect(p).catch(err=>h.innerText="Hata ("+err.code+"): "+err.message);
       }else{
         h.innerText="Giriş Hatası ("+e.code+"): "+e.message;
       }
     });
-  }catch(err){
-    h.innerText="Kod Hatası: "+err.message;
-  }
+  }catch(err){h.innerText="Sistem Hatası: "+err.message;}
 }
+
 window.nativeGoogleLogin=function(token){
   const cred=firebase.auth.GoogleAuthProvider.credential(token);
   firebase.auth().signInWithCredential(cred).catch(e=>document.getElementById("hata").innerText="APK Giriş hatası: "+e.message);
