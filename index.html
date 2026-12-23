@@ -150,6 +150,7 @@ function oturumDinle(){
     document.getElementById("app").style.display="none";
   }
 });
+}
 function googleGiris(){
   const h=document.getElementById("hata");
   h.innerText="Bağlanıyor...";
@@ -158,10 +159,7 @@ function googleGiris(){
   p.setCustomParameters({prompt:"select_account"});
   firebase.auth().signInWithPopup(p).catch(e=>h.innerText="Hata ("+e.code+"): "+e.message);
 }
-  }catch(err){h.innerText="Sistem Hatası: "+err.message;}
-}
-
-window.nativeGoogleLogin=function(token){
+ window.nativeGoogleLogin=function(token){
   const cred=firebase.auth.GoogleAuthProvider.credential(token);
   firebase.auth().signInWithCredential(cred).catch(e=>document.getElementById("hata").innerText="APK Giriş hatası: "+e.message);
 };
