@@ -103,80 +103,24 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
 
 <script>
 document.addEventListener("contextmenu",e=>e.preventDefault());
-document.addEventListener("keydown",e=>{
-  if(e.key==="F12"||(e.ctrlKey&&e.shiftKey&&["I","J","C","i","j","c"].includes(e.key))||(e.ctrlKey&&["U","S","u","s"].includes(e.key))){
-    e.preventDefault();return false;
-  }
-});
-  function sdkYukle(dosya, cb){
-  const s = document.createElement("script");
-  s.src = "https://www." + "gstatic" + ".com/firebasejs/9.22.2/" + dosya;
-  s.onload = cb;
-  document.head.appendChild(s);
-}
-
-const firebaseConfig = {
-  apiKey: "AIzaSyB2Alv8swKUu-I8mWcx7rL9jNajDPZ66lY",
-  authDomain: "gelir-gider-877eb" + ".firebaseapp.com",
- databaseURL: "https://" + "gelir-gider-877eb-default-rtdb" + ".firebaseio.com",  projectId: "gelir-gider-877eb",
-  storageBucket: "gelir-gider-877eb.firebasestorage.app",
-  messagingSenderId: "736822687338",
-  appId: "1:736822687338:web:dcddf997a668800ff37c13"
+document.addEventListener("keydown",e=>{if(e.key==="F12"||(e.ctrlKey&&e.shiftKey&&["I","J","C","i","j","c"].includes(e.key))||(e.ctrlKey&&["U","S","u","s"].includes(e.key))){e.preventDefault();return false;}});
+function sdkYukle(dosya,cb){const s=document.createElement("script");s.src="https://www."+"gstatic"+".com/firebasejs/9.22.2/"+dosya;s.onload=cb;document.head.appendChild(s);}
+const firebaseConfig={
+  apiKey:"AIzaSyB2Alv8swKUu-I8mWcx7rL9jNajDPZ66lY",
+  authDomain:"gelir-gider-877eb"+".firebaseapp.com",
+  databaseURL:"https://"+"gelir-gider-877eb-default-rtdb"+".firebaseio.com",
+  projectId:"gelir-gider-877eb",
+  storageBucket:"gelir-gider-877eb.firebasestorage.app",
+  messagingSenderId:"736822687338",
+  appId:"1:736822687338:web:dcddf997a668800ff37c13"
 };
-const DB = firebaseConfig.databaseURL;
-sdkYukle("firebase-app-compat.js", () => {
-  sdkYukle("firebase-auth-compat.js", () => {
-    firebase.initializeApp(firebaseConfig);
-    oturumDinle();
-      });
-});
-const VARSAYILAN_KAT={Gider:["Market","Yemek / Kafe","Yakıt / Ulaşım","Fatura","Kira / Aidat","Sağlık","Alışveriş"],Gelir:["Maaş","Ek İş","Satış Geliri"]};
-let kayitlar={},ozelKat={Gider:[],Gelir:[]},aktifUser=null,idToken="";
-const ayEl=document.getElementById("ay"),gunEl=document.getElementById("gunFiltre"),ktEl=document.getElementById("kayitTarih"),d=new Date();
-const bugunStr=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-ayEl.value=bugunStr.slice(0,7);gunEl.value=bugunStr;ktEl.value=bugunStr;
-function oturumDinle(){
-  firebase.auth().onAuthStateChanged(async u=>{
-    if(u){
-      aktifUser=u;idToken=await u.getIdToken();
-    document.getElementById("kulAd").innerText=u.displayName||u.email;
-    document.getElementById("kulUid").innerText="UID: "+u.uid;
-    document.getElementById("kilit").style.display="none";
-    document.getElementById("app").style.display="block";
-    tDeg();yukle();
-  }
-    else{
-    aktifUser=null;idToken="";
-    document.getElementById("kilit").style.display="block";
-    document.getElementById("app").style.display="none";
-  }
-});
-}
-function googleGiris(){
-  const h=document.getElementById("hata");
-  h.innerText="Google'a bağlanılıyor...";
-  if(window.AndroidBridge&&window.AndroidBridge.startGoogleSignIn){window.AndroidBridge.startGoogleSignIn();return;}
-  const p=new firebase.auth.GoogleAuthProvider();
-  p.setCustomParameters({prompt:"select_account"});
-  firebase.auth().signInWithPopup(p).catch(e=>{
-    if(e.code==="auth/popup-blocked"||e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
-      h.innerText="Yönlendiriliyor...";
-      firebase.auth().signInWithRedirect(p).catch(err=>h.innerText="Yönlendirme Hatası: "+err.message);
-    }else{
-      h.innerText="Hata ("+e.code+"): "+e.message;
-    }
-  });
-}
- window.nativeGoogleLogin=function(token){
-  const cred=firebase.auth.GoogleAuthProvider.credential(token);
-  firebase.auth().signInWithCredential(cred).catch(e=>document.getElementById("hata").innerText="APK Giriş hatası: "+e.message);
-};
-function cikisYap(){if(window.AndroidBridge&&window.AndroidBridge.signOut)window.AndroidBridge.signOut();firebase.auth().signOut();}
+const DB=firebaseConfig.databaseURL;
 const VARSAYILAN_KAT={Gider:["Market","Yemek / Kafe","Yakıt / Ulaşım","Fatura","Kira / Aidat","Sağlık","Alışveriş"],Gelir:["Maaş","Ek İş","Satış Geliri"]};
 let kayitlar={},kategoriler=JSON.parse(JSON.stringify(VARSAYILAN_KAT)),aktifUser=null,idToken="";
 const ayEl=document.getElementById("ay"),gunEl=document.getElementById("gunFiltre"),ktEl=document.getElementById("kayitTarih"),d=new Date();
 const bugunStr=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 ayEl.value=bugunStr.slice(0,7);gunEl.value=bugunStr;ktEl.value=bugunStr;
+sdkYukle("firebase-app-compat.js",()=>{sdkYukle("firebase-auth-compat.js",()=>{firebase.initializeApp(firebaseConfig);oturumDinle();});});
 function oturumDinle(){
   firebase.auth().onAuthStateChanged(async u=>{
     if(u){
@@ -195,9 +139,14 @@ function oturumDinle(){
 }
 function googleGiris(){
   const h=document.getElementById("hata");h.innerText="Bağlanıyor...";
+  if(typeof firebase==="undefined"||!firebase.apps.length){h.innerText="Sistem hazırlanıyor, 2 saniye bekleyip tekrar basın.";return;}
   if(window.AndroidBridge&&window.AndroidBridge.startGoogleSignIn){window.AndroidBridge.startGoogleSignIn();return;}
   const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
-  firebase.auth().signInWithPopup(p).catch(e=>h.innerText="Hata ("+e.code+"): "+e.message);
+  firebase.auth().signInWithPopup(p).catch(e=>{
+    if(e.code==="auth/popup-blocked"||e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
+      firebase.auth().signInWithRedirect(p).catch(err=>h.innerText="Hata: "+err.message);
+    }else{h.innerText="Giriş Hatası ("+e.code+"): "+e.message;}
+  });
 }
 window.nativeGoogleLogin=function(token){
   const cred=firebase.auth.GoogleAuthProvider.credential(token);
@@ -221,13 +170,13 @@ async function katEkle(){
   if(!kategoriler[tur])kategoriler[tur]=[];
   if(kategoriler[tur].includes(ad)){alert("Bu kategori zaten mevcut!");return;}
   kategoriler[tur].push(ad);inp.value="";tDeg(ad);
-  await dbIstek("/kategoriler.json","PUT",kategoriler);
+  try{await dbIstek("/kategoriler.json","PUT",kategoriler);}catch(e){alert("Kategori kayıt hatası: "+e.message);}
 }
 async function katSil(idx){
   const tur=document.getElementById("tur").value,ad=kategoriler[tur][idx];
   if(!confirm(`"${ad}" kategorisini listeden çıkarmak istiyor musunuz?`))return;
   kategoriler[tur].splice(idx,1);tDeg();
-  await dbIstek("/kategoriler.json","PUT",kategoriler);
+  try{await dbIstek("/kategoriler.json","PUT",kategoriler);}catch(e){alert("Kategori silme hatası: "+e.message);}
 }
 async function dbIstek(yol,metot="GET",veri=null){
   if(!aktifUser)return null;
@@ -235,15 +184,14 @@ async function dbIstek(yol,metot="GET",veri=null){
   const opt={method:metot};if(veri!==null)opt.body=JSON.stringify(veri);
   const res=await fetch(`${DB}/users/${aktifUser.uid}${yol}?auth=${idToken}`,opt);
   const json=await res.json();
-  if(!res.ok)throw new Error(json&&json.error?json.error:"Veritabanı erişim reddedildi (Rules kontrol edin)");
+  if(!res.ok)throw new Error(json&&json.error?json.error:"Veritabanı izni reddedildi (Rules kontrol edin)");
   return json;
 }
 function ayDegisti(){gunEl.value="";ciz();}
 function tumAyGoster(){gunEl.value="";ciz();}
 function isoTarih(r){if(r.iso)return r.iso;if(!r.tarih)return"";const p=r.tarih.split(".");return p.length===3?`${p.at(2)}-${p.at(1).padStart(2,"0")}-${p.at(0).padStart(2,"0")}`:"";}
 function ciz(){
-  let sec=ayEl.value;
-  if(gunEl.value){sec=gunEl.value.slice(0,7);ayEl.value=sec;}
+  let sec=ayEl.value;if(gunEl.value){sec=gunEl.value.slice(0,7);ayEl.value=sec;}
   const lst=document.getElementById("lst");lst.innerHTML="";
   let tumGl=0,tumGd=0,devir=0,ayGl=0,ayGd=0,say=0,ktGd={},ktGl={};
   const sirali=Object.entries(kayitlar||{}).sort((a,b)=>isoTarih(b[1]).localeCompare(isoTarih(a[1])));
