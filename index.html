@@ -143,17 +143,21 @@ firebase.auth().onAuthStateChanged(async u=>{
 function googleGiris(){
   const h=document.getElementById("hata");
   h.innerText="Bağlanıyor...";
-  if(window.AndroidBridge&&window.AndroidBridge.startGoogleSignIn){window.AndroidBridge.startGoogleSignIn();return;}
-  const p=new firebase.auth.GoogleAuthProvider();
-  firebase.auth().signInWithPopup(p).catch(e=>{
-    if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
-      firebase.auth().signInWithRedirect(p).catch(err=>h.innerText="Hata: "+err.message);
-    }else{
-      h.innerText="Giriş Hatası ("+e.code+"): "+e.message;
-    }
-  });
+  try{
+    if(typeof firebase==="undefined"){h.innerText="Hata: Firebase kütüphanesi yüklenemedi (İnternet/Reklam engelleyici kontrol edin).";return;}
+    if(window.AndroidBridge&&window.AndroidBridge.startGoogleSignIn){window.AndroidBridge.startGoogleSignIn();return;}
+    const p=new firebase.auth.GoogleAuthProvider();
+    firebase.auth().signInWithPopup(p).catch(e=>{
+      if(e.code==="auth/popup-blocked"||e.code==="auth/cancelled-popup-request"){
+        firebase.auth().signInWithRedirect(p).catch(err=>h.innerText="Yönlendirme Hatası: "+err.message);
+      }else{
+        h.innerText="Giriş Hatası ("+e.code+"): "+e.message;
+      }
+    });
+  }catch(err){
+    h.innerText="Kod Hatası: "+err.message;
+  }
 }
-
 window.nativeGoogleLogin=function(token){
   const cred=firebase.auth.GoogleAuthProvider.credential(token);
   firebase.auth().signInWithCredential(cred).catch(e=>document.getElementById("hata").innerText="APK Giriş hatası: "+e.message);
