@@ -100,11 +100,7 @@ button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer
   <div id="lst" class="card">Yükleniyor...</div>
 <div class="imza"><b>Sertan Games</b> için <b>Sertan Alver</b> tarafından tasarlanmıştır. Tüm hakları saklıdır. © 2026</div>
 </div>
-<script>
-const cdn="https://www."+"gstatic"+".com/firebasejs/9.22.2/";
-document.write('<scr'+'ipt src="'+cdn+'firebase-app-compat.js"></scr'+'ipt>');
-document.write('<scr'+'ipt src="'+cdn+'firebase-auth-compat.js"></scr'+'ipt>');
-</script>
+
 <script>
 document.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("keydown",e=>{
@@ -112,6 +108,13 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();return false;
   }
 });
+  function sdkYukle(dosya, cb){
+  const s = document.createElement("script");
+  s.src = "https://www." + "gstatic" + ".com/firebasejs/9.22.2/" + dosya;
+  s.onload = cb;
+  document.head.appendChild(s);
+}
+
 const firebaseConfig = {
   apiKey: "AIzaSyB2Alv8swKUu-I8mWcx7rL9jNajDPZ66lY",
   authDomain: "gelir-gider-877eb" + ".firebaseapp.com",
@@ -120,9 +123,12 @@ const firebaseConfig = {
   messagingSenderId: "736822687338",
   appId: "1:736822687338:web:dcddf997a668800ff37c13"
 };
-firebase.initializeApp(firebaseConfig);
-const DB = firebaseConfig.databaseURL;
-
+sdkYukle("firebase-app-compat.js", () => {
+  sdkYukle("firebase-auth-compat.js", () => {
+    firebase.initializeApp(firebaseConfig);
+    oturumDinle();
+  });
+});
 const VARSAYILAN_KAT={Gider:["Market","Yemek / Kafe","Yakıt / Ulaşım","Fatura","Kira / Aidat","Sağlık","Alışveriş"],Gelir:["Maaş","Ek İş","Satış Geliri"]};
 let kayitlar={},ozelKat={Gider:[],Gelir:[]},aktifUser=null,idToken="";
 const ayEl=document.getElementById("ay"),gunEl=document.getElementById("gunFiltre"),ktEl=document.getElementById("kayitTarih"),d=new Date();
