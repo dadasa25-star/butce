@@ -154,11 +154,18 @@ function oturumDinle(){
 }
 function googleGiris(){
   const h=document.getElementById("hata");
-  h.innerText="Bağlanıyor...";
+  h.innerText="Google'a bağlanılıyor...";
   if(window.AndroidBridge&&window.AndroidBridge.startGoogleSignIn){window.AndroidBridge.startGoogleSignIn();return;}
   const p=new firebase.auth.GoogleAuthProvider();
   p.setCustomParameters({prompt:"select_account"});
-  firebase.auth().signInWithPopup(p).catch(e=>h.innerText="Hata ("+e.code+"): "+e.message);
+  firebase.auth().signInWithPopup(p).catch(e=>{
+    if(e.code==="auth/popup-blocked"||e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
+      h.innerText="Yönlendiriliyor...";
+      firebase.auth().signInWithRedirect(p).catch(err=>h.innerText="Yönlendirme Hatası: "+err.message);
+    }else{
+      h.innerText="Hata ("+e.code+"): "+e.message;
+    }
+  });
 }
  window.nativeGoogleLogin=function(token){
   const cred=firebase.auth.GoogleAuthProvider.credential(token);
