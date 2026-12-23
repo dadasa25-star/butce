@@ -165,37 +165,71 @@ function googleGiris(){
   firebase.auth().signInWithCredential(cred).catch(e=>document.getElementById("hata").innerText="APK Giriş hatası: "+e.message);
 };
 function cikisYap(){if(window.AndroidBridge&&window.AndroidBridge.signOut)window.AndroidBridge.signOut();firebase.auth().signOut();}
-function tumKategoriler(tur){return[...VARSAYILAN_KAT[tur],...(ozelKat[tur]||[])];}
+const VARSAYILAN_KAT={Gider:["Market","Yemek / Kafe","Yakıt / Ulaşım","Fatura","Kira / Aidat","Sağlık","Alışveriş"],Gelir:["Maaş","Ek İş","Satış Geliri"]};
+let kayitlar={},kategoriler=JSON.parse(JSON.stringify(VARSAYILAN_KAT)),aktifUser=null,idToken="";
+const ayEl=document.getElementById("ay"),gunEl=document.getElementById("gunFiltre"),ktEl=document.getElementById("kayitTarih"),d=new Date();
+const bugunStr=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ayEl.value=bugunStr.slice(0,7);gunEl.value=bugunStr;ktEl.value=bugunStr;
+function oturumDinle(){
+  firebase.auth().onAuthStateChanged(async u=>{
+    if(u){
+      aktifUser=u;idToken=await u.getIdToken();
+      document.getElementById("kulAd").innerText=u.displayName||u.email;
+      document.getElementById("kulUid").innerText="UID: "+u.uid;
+      document.getElementById("kilit").style.display="none";
+      document.getElementById("app").style.display="block";
+      tDeg();yukle();
+    }else{
+      aktifUser=null;idToken="";
+      document.getElementById("kilit").style.display="block";
+      document.getElementById("app").style.display="none";
+    }
+  });
+}
+function googleGiris(){
+  const h=document.getElementById("hata");h.innerText="Bağlanıyor...";
+  if(window.AndroidBridge&&window.AndroidBridge.startGoogleSignIn){window.AndroidBridge.startGoogleSignIn();return;}
+  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+  firebase.auth().signInWithPopup(p).catch(e=>h.innerText="Hata ("+e.code+"): "+e.message);
+}
+window.nativeGoogleLogin=function(token){
+  const cred=firebase.auth.GoogleAuthProvider.credential(token);
+  firebase.auth().signInWithCredential(cred).catch(e=>document.getElementById("hata").innerText="APK Giriş hatası: "+e.message);
+};
+function cikisYap(){if(window.AndroidBridge&&window.AndroidBridge.signOut)window.AndroidBridge.signOut();firebase.auth().signOut();}
 function tDeg(koruKat){
-  const tur=document.getElementById("tur").value,liste=tumKategoriler(tur);
+  const tur=document.getElementById("tur").value,liste=kategoriler[tur]||[];
   document.getElementById("kat").innerHTML=liste.map(k=>`<option value="${k}">${k}</option>`).join("");
   if(koruKat&&liste.includes(koruKat))document.getElementById("kat").value=koruKat;
   katListeCiz();
 }
 function katPanelAc(){const p=document.getElementById("katPanel");p.style.display=p.style.display==="block"?"none":"block";katListeCiz();}
 function katListeCiz(){
-  const tur=document.getElementById("tur").value,ozeller=ozelKat[tur]||[];
-  document.getElementById("katListe").innerHTML=ozeller.length?ozeller.map((k,i)=>`<span class="kat-tag">${k}<b onclick="katSil(${i})">×</b></span>`).join(""):'<small style="color:#64748b">Henüz özel kategori eklenmedi.</small>';
+  const tur=document.getElementById("tur").value,liste=kategoriler[tur]||[];
+  document.getElementById("katListe").innerHTML=liste.length?liste.map((k,i)=>`<span class="kat-tag">${k}<b onclick="katSil(${i})">×</b></span>`).join(""):'<small style="color:#64748b">Kategori listesi boş.</small>';
 }
 async function katEkle(){
   const inp=document.getElementById("yeniKat"),ad=inp.value.trim(),tur=document.getElementById("tur").value;
-  if(!ad||tumKategoriler(tur).includes(ad))return;
-  if(!ozelKat[tur])ozelKat[tur]=[];
-  ozelKat[tur].push(ad);inp.value="";tDeg(ad);
-  await dbIstek(`/kategoriler.json`,"PUT",ozelKat);
+  if(!ad)return;
+  if(!kategoriler[tur])kategoriler[tur]=[];
+  if(kategoriler[tur].includes(ad)){alert("Bu kategori zaten mevcut!");return;}
+  kategoriler[tur].push(ad);inp.value="";tDeg(ad);
+  await dbIstek("/kategoriler.json","PUT",kategoriler);
 }
 async function katSil(idx){
-  const tur=document.getElementById("tur").value;
-  if(!confirm(`"${ozelKat[tur][idx]}" kategorisini çıkarmak istiyor musunuz?`))return;
-  ozelKat[tur].splice(idx,1);tDeg();
-  await dbIstek(`/kategoriler.json`,"PUT",ozelKat);
+  const tur=document.getElementById("tur").value,ad=kategoriler[tur][idx];
+  if(!confirm(`"${ad}" kategorisini listeden çıkarmak istiyor musunuz?`))return;
+  kategoriler[tur].splice(idx,1);tDeg();
+  await dbIstek("/kategoriler.json","PUT",kategoriler);
 }
 async function dbIstek(yol,metot="GET",veri=null){
   if(!aktifUser)return null;
   idToken=await aktifUser.getIdToken();
   const opt={method:metot};if(veri!==null)opt.body=JSON.stringify(veri);
   const res=await fetch(`${DB}/users/${aktifUser.uid}${yol}?auth=${idToken}`,opt);
-  return res.json();
+  const json=await res.json();
+  if(!res.ok)throw new Error(json&&json.error?json.error:"Veritabanı erişim reddedildi (Rules kontrol edin)");
+  return json;
 }
 function ayDegisti(){gunEl.value="";ciz();}
 function tumAyGoster(){gunEl.value="";ciz();}
@@ -240,19 +274,23 @@ function yazdir(){if(window.AndroidBridge&&window.AndroidBridge.printPage){windo
 async function yukle(){
   try{
     kayitlar=(await dbIstek("/kayitlar.json"))||{};
-    const k=(await dbIstek("/kategoriler.json"))||{};
-    ozelKat={Gider:k.Gider||[],Gelir:k.Gelir||[]};
+    const k=await dbIstek("/kategoriler.json");
+    if(k)kategoriler={Gider:k.Gider||[],Gelir:k.Gelir||[]};
     tDeg(document.getElementById("kat").value);ciz();
-  }catch(e){document.getElementById("lst").innerHTML="Hata: "+e.message;}
+  }catch(e){document.getElementById("lst").innerHTML="<b style='color:#dc2626'>Hata: "+e.message+"</b>";}
 }
-async function sil(id,ad){if(confirm(`"${ad}" kaydını silmek istediğinize emin misiniz?`)){await dbIstek(`/kayitlar/${id}.json`,"DELETE");yukle();}}
+async function sil(id,ad){if(confirm(`"${ad}" kaydını silmek istediğinize emin misiniz?`)){try{await dbIstek(`/kayitlar/${id}.json`,"DELETE");yukle();}catch(e){alert("Silme hatası: "+e.message);}}}
 document.getElementById("frm").onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById("btn");b.disabled=true;
-  const secTur=document.getElementById("tur").value,secKat=document.getElementById("kat").value,secIso=ktEl.value||bugunStr;
-  const p=secIso.split("-"),trTarih=`${p[2]}.${p[1]}.${p[0]}`;
-  await dbIstek("/kayitlar.json","POST",{ay:secIso.slice(0,7),iso:secIso,tarih:trTarih,tur:secTur,kategori:secKat,aciklama:document.getElementById("acik").value,tutar:document.getElementById("tut").value});
-  document.getElementById("acik").value="";document.getElementById("tut").value="";
-  b.disabled=false;yukle();
+  try{
+    const secTur=document.getElementById("tur").value,secKat=document.getElementById("kat").value,secIso=ktEl.value||bugunStr;
+    if(!secKat){alert("Lütfen önce bir kategori seçin veya ekleyin!");b.disabled=false;return;}
+    const p=secIso.split("-"),trTarih=`${p[2]}.${p[1]}.${p[0]}`;
+    await dbIstek("/kayitlar.json","POST",{ay:secIso.slice(0,7),iso:secIso,tarih:trTarih,tur:secTur,kategori:secKat,aciklama:document.getElementById("acik").value,tutar:document.getElementById("tut").value});
+    document.getElementById("acik").value="";document.getElementById("tut").value="";
+    await yukle();
+  }catch(err){alert("Kayıt Hatası: "+err.message);}
+  b.disabled=false;
 };
 </script>
 </body>
