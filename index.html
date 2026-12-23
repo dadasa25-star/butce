@@ -130,13 +130,14 @@ sdkYukle("firebase-app-compat.js", () => {
   });
 });
 const VARSAYILAN_KAT={Gider:["Market","Yemek / Kafe","Yakıt / Ulaşım","Fatura","Kira / Aidat","Sağlık","Alışveriş"],Gelir:["Maaş","Ek İş","Satış Geliri"]};
-let kayitlar={},ozelKat={Gider:[],Gelir:[]},aktifUser=u;idToken=await u.getIdToken();
+let kayitlar={},ozelKat={Gider:[],Gelir:[]},aktifUser=null,idToken="";
 const ayEl=document.getElementById("ay"),gunEl=document.getElementById("gunFiltre"),ktEl=document.getElementById("kayitTarih"),d=new Date();
 const bugunStr=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 ayEl.value=bugunStr.slice(0,7);gunEl.value=bugunStr;ktEl.value=bugunStr;
-firebase.auth().onAuthStateChanged(async u=>{
-  if(u){
-    aktifUser=u;idToken=await u.getIdToken(true);
+function oturumDinle(){
+  firebase.auth().onAuthStateChanged(async u=>{
+    if(u){
+      aktifUser=u;idToken=await u.getIdToken();
     document.getElementById("kulAd").innerText=u.displayName||u.email;
     document.getElementById("kulUid").innerText="UID: "+u.uid;
     document.getElementById("kilit").style.display="none";
