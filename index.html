@@ -123,11 +123,12 @@ const firebaseConfig = {
   messagingSenderId: "736822687338",
   appId: "1:736822687338:web:dcddf997a668800ff37c13"
 };
+const DB = firebaseConfig.databaseURL;
 sdkYukle("firebase-app-compat.js", () => {
   sdkYukle("firebase-auth-compat.js", () => {
     firebase.initializeApp(firebaseConfig);
     oturumDinle();
-  });
+      });
 });
 const VARSAYILAN_KAT={Gider:["Market","Yemek / Kafe","Yakıt / Ulaşım","Fatura","Kira / Aidat","Sağlık","Alışveriş"],Gelir:["Maaş","Ek İş","Satış Geliri"]};
 let kayitlar={},ozelKat={Gider:[],Gelir:[]},aktifUser=null,idToken="";
