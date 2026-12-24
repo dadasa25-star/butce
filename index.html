@@ -115,14 +115,16 @@ const firebaseConfig={
   appId:"1:736822687338:web:dcddf997a668800ff37c13"
 };
 const DB=firebaseConfig.databaseURL;
-const VARSAYILAN_KAT={Gider:["Market","Yemek / Kafe","Yakıt / Ulaşım","Fatura","Kira / Aidat","Sağlık","Alışveriş"],Gelir:["Maaş","Ek İş","Satış Geliri"]};
-let kayitlar={},kategoriler=JSON.parse(JSON.stringify(VARSAYILAN_KAT)),aktifUser=null,idToken="";
-const ayEl=document.getElementById("ay"),gunEl=document.getElementById("gunFiltre"),ktEl=document.getElementById("kayitTarih"),d=new Date();
-const bugunStr=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-ayEl.value=bugunStr.slice(0,7);gunEl.value=bugunStr;ktEl.value=bugunStr;
-sdkYukle("firebase-app-compat.js",()=>{sdkYukle("firebase-auth-compat.js",()=>{firebase.initializeApp(firebaseConfig);oturumDinle();});});
+let authButce=null;
+sdkYukle("firebase-app-compat.js",()=>{
+  sdkYukle("firebase-auth-compat.js",()=>{
+    const app=firebase.initializeApp(firebaseConfig,"cepButcemApp");
+    authButce=app.auth();
+    oturumDinle();
+  });
+});
 function oturumDinle(){
-  firebase.auth().onAuthStateChanged(async u=>{
+  authButce.onAuthStateChanged(async u=>{
     if(u){
       aktifUser=u;idToken=await u.getIdToken();
       document.getElementById("kulAd").innerText=u.displayName||u.email;
@@ -139,20 +141,13 @@ function oturumDinle(){
 }
 function googleGiris(){
   const h=document.getElementById("hata");h.innerText="Bağlanıyor...";
-  if(typeof firebase==="undefined"||!firebase.apps.length){h.innerText="Sistem hazırlanıyor, 2 saniye bekleyip tekrar basın.";return;}
-  if(window.AndroidBridge&&window.AndroidBridge.startGoogleSignIn){window.AndroidBridge.startGoogleSignIn();return;}
-  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
-  firebase.auth().signInWithPopup(p).catch(e=>{
-    if(e.code==="auth/popup-blocked"||e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
-      firebase.auth().signInWithRedirect(p).catch(err=>h.innerText="Hata: "+err.message);
-    }else{h.innerText="Giriş Hatası ("+e.code+"): "+e.message;}
-  });
+  if(!authButce){h.innerText="Sistem hazırlanıyor, 2 saniye bekleyip tekrar basın.";return;}
+  const p=new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({prompt:"select_account"});
+  authButce.signInWithPopup(p).catch(e=>h.innerText="Hata ("+e.code+"): "+e.message);
 }
-window.nativeGoogleLogin=function(token){
-  const cred=firebase.auth.GoogleAuthProvider.credential(token);
-  firebase.auth().signInWithCredential(cred).catch(e=>document.getElementById("hata").innerText="APK Giriş hatası: "+e.message);
-};
-function cikisYap(){if(window.AndroidBridge&&window.AndroidBridge.signOut)window.AndroidBridge.signOut();firebase.auth().signOut();}
+function cikisYap(){if(authButce)authButce.signOut();}
+
 function tDeg(koruKat){
   const tur=document.getElementById("tur").value,liste=kategoriler[tur]||[];
   document.getElementById("kat").innerHTML=liste.map(k=>`<option value="${k}">${k}</option>`).join("");
